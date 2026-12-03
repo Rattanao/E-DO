@@ -175,14 +175,24 @@ async function imageBoxes(page, H) {
 async function readPage(pdf, n) {
   const page = await pdf.getPage(n), H = page.view[3] - page.view[1];
   const tc = await page.getTextContent();
-  const items = tc.items.filter(t => t.str.trim()).map(t => ({ s: t.str, x: t.transform[4], top: H - t.transform[5] }));
-  const text = items.map(t => t.s).join("\n");
+  const items = tc.items.filter(t => t.str.trim()).map(t => ({ s: t.str, x: t.transform[4], w: t.width || 0, top: H - t.transform[5] }));
+  // pdf.js may give one item per word: rebuild the lines (same baseline, left to right)
+  const lines = keep => {
+    const L = [];
+    items.filter(keep).sort((a, b) => a.top - b.top || a.x - b.x).forEach(t => {
+      const l = L.find(l => Math.abs(l.top - t.top) < 2);
+      if (!l) { L.push({ top: t.top, x: t.x, end: t.x + t.w, s: t.s }); return; }
+      l.s += (t.x - l.end > 1.5 ? " " : "") + t.s; l.end = t.x + t.w;
+    });
+    return L.sort((a, b) => a.top - b.top || a.x - b.x).map(l => ({ ...l, s: l.s.replace(/\s+/g, " ").trim() }));
+  };
+  const all = lines(() => true), text = all.map(l => l.s).join("\n");
   if (!text.includes("CARGO DELIVERY ORDER")) return { isDo: false };
-  const blItem = items.find(t => t.x > 430 && t.top > 35 && t.top < 72 && /^HAS(?!S)[A-Z0-9]+$/.test(t.s.trim()));
-  const bl = blItem ? blItem.s.trim() : ((text.match(/\b(HAS(?!S)[A-Z0-9]{8,})\b/) || [])[1] || "?");
+  const blLine = lines(t => t.x > 380 && t.top > 35 && t.top < 72).find(l => /^HAS(?!S)[A-Z0-9]+$/.test(l.s));
+  const bl = blLine ? blLine.s : ((text.match(/\b(HAS(?!S)[A-Z0-9]{8,})\b/) || [])[1] || "?");
   const cntr = [...new Set(text.match(RE_CNTR) || [])].filter(c => !c.startsWith("HASS"));
-  const cnee = items.filter(t => t.x >= 50 && t.x < 380 && t.top > 133 && t.top < 186)
-    .sort((a, b) => a.top - b.top || a.x - b.x).map(t => t.s.trim()).join(" ").replace(/\s+/g, " ").replace(/^Consignee\s*/, "");
+  const cnee = lines(t => t.x >= 50 && t.x < 380 && t.top > 133 && t.top < 186)
+    .map(l => l.s).join(" ").replace(/\s+/g, " ").replace(/^Consignee\s*/, "");
   const status = text.includes("CY/CY") ? "CY" : text.includes("CFS/CFS") ? "CFS" : "OTHER";
   const stamp = (await imageBoxes(page, H)).some(b => b.x0 > 400 && b.top > 450 && b.top < 650);
   return { isDo: true, bl, cntr, cnee, status, stamp };
