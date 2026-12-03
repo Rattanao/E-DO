@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-DO — DO PARTS</title>
+<link rel="icon" href="assets/hal-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<style>
+  :root {
+    --navy: #1f3864; --navy-soft: #d9e1f2; --bg: #f3f5f9; --card: #ffffff;
+    --text: #1d2433; --muted: #5b6474; --line: #d5dae3; --stripe: #f7f9fc;
+    --red: #c00000; --green: #1e7b34;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Sarabun", Tahoma, sans-serif; font-size: 14px; background: var(--bg); color: var(--text); }
+  header { background: var(--navy); color: #fff; padding: 18px 16px; }
+  header .wrap { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  header .brand { background: #fff; border-radius: 6px; padding: 5px 10px; display: inline-flex; line-height: 0; flex: 0 0 auto; }
+  header .brand img { height: 30px; width: auto; display: block; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: 1px; }
+  header p { margin: 0; opacity: .8; font-size: 13px; }
+  header .by { margin-left: auto; font-weight: 700; font-size: 13px; text-align: right; line-height: 1.5; align-self: center; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  main { padding: 20px 16px 40px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-bottom: 18px; }
+  .inputs { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: end; }
+  @media (max-width: 820px) { .inputs { grid-template-columns: 1fr; } }
+  .inputs > div { min-width: 0; }
+  label.t { display: block; font-weight: 600; font-size: 14px; color: var(--navy); margin-bottom: 6px; }
+  label.t small { font-weight: 400; font-size: 12px; color: var(--muted); }
+  .drop { border: 2px dashed #9aa8c3; border-radius: 8px; padding: 10px 12px; font-size: 13px; text-align: center; cursor: pointer; background: #fafbfd; transition: .15s; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .drop.over { background: var(--navy-soft); border-color: var(--navy); }
+  .drop b { color: var(--navy); }
+  button { font: inherit; font-weight: 600; font-size: 14px; border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; background: var(--navy); color: #fff; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.ghost { background: #fff; color: var(--navy); border: 1px solid var(--navy); }
+  .btns { display: flex; gap: 8px; }
+  .msg { color: var(--red); font-weight: 600; margin-top: 10px; white-space: pre-line; }
+  .hint { color: #555; font-size: 14px; margin-top: 8px; text-align: right; }
+  .info { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 14px; }
+  .info div { padding: 6px 12px; font-size: 13px; border-right: 1px solid var(--line); }
+  .info .k { background: var(--navy-soft); color: var(--navy); font-weight: 700; }
+  .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th { background: var(--navy); color: #fff; padding: 9px 8px; white-space: nowrap; }
+  td { padding: 6px 10px; border-top: 1px solid var(--line); white-space: nowrap; text-align: center; }
+  td.l { text-align: left; }
+  tr.g1 td { background: #eef3fb; }
+  tr.sub td { border-top: 0; }
+  tr.tot td { background: #fff2cc; font-weight: 700; }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 14px 0; }
+  .checks { margin: 14px 0; padding: 10px 14px; font-size: 13px; line-height: 1.5; border-radius: 10px; border: 1px solid #f0b4b4; background: #fff5f5; }
+  .checks.pass { border-color: #b7dfc0; background: #f3fbf5; color: #1d6b35; font-weight: 600; }
+  .checks h3 { margin: 0 0 6px; font-size: 14px; color: #b00; }
+  .checks ul { margin: 0; padding-left: 18px; }
+  .hidden { display: none !important; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding-bottom: 24px; }
+  footer a { color: var(--navy); }
+  .guide { margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 14px; }
+  .guide > summary { padding: 10px 14px; font-weight: 700; color: var(--navy); cursor: pointer; }
+  .guide details { border-top: 1px solid var(--line); }
+  .guide details > summary { padding: 9px 14px 9px 26px; cursor: pointer; font-weight: 600; color: var(--text); }
+  .guide details[open] > summary { background: var(--navy-soft); color: var(--navy); }
+  .guide ul { margin: 6px 0 10px; padding: 0 16px 0 46px; line-height: 1.7; color: var(--text); }
+  .guide code { background: var(--navy-soft); color: var(--navy); padding: 1px 6px; border-radius: 4px; }
+  .guide .hint { margin: 0; text-align: left; padding: 9px 14px; border-top: 1px solid var(--line); color: var(--red); font-weight: 600; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><span class="brand"><img src="assets/hal-logo.png" alt="Heung A Line"></span><h1>E-DO</h1><p>แยก D/O ที่มีตรา n/N PARTS (เฉพาะ CY/CY) · ทำรายงาน TOTAL DO PARTS</p><span class="by">Project by Ms. Rattana Mudlae<br>Position Import DOC.</span></div></header>
+
+<main class="wrap">
+  <section class="card">
+    <div class="inputs">
+      <div>
+        <label class="t">ไฟล์ D/O <small>PDF เช่น DO-DEM.pdf (ไฟล์จาก skill DO) · หลายไฟล์ได้</small></label>
+        <div class="drop" id="drop"><span id="dropText">ลากไฟล์มาวาง หรือ <b>คลิกเพื่อเลือกไฟล์</b></span></div>
+        <input type="file" id="file" accept=".pdf" multiple class="hidden">
+      </div>
+      <div class="btns">
+        <button id="run" disabled>Process</button>
+        <button id="clear" class="ghost" disabled>ลบไฟล์</button>
+      </div>
+    </div>
+    <div id="state" class="hint">ใส่ไฟล์ แล้วกด Process</div>
+    <details class="guide">
+      <summary>📖 คู่มือ / กฎการทำงาน (กดเพื่อเปิด)</summary>
+      <details><summary>1. D/O ที่แยกออกมา</summary><ul>
+        <li>D/O ที่มีตรา <b>n/N PARTS</b> อยู่เหนือ <code>CY/CY</code> (ตราเป็นรูปภาพ มุมขวาล่างของช่องสินค้า)</li>
+        <li>เอา<b>เฉพาะ STATUS CY</b> (<code>CY/CY</code>) · D/O ที่เป็น <code>CFS/CFS</code> ไม่นำมา แม้มีตรา</li>
+        <li>หน้าที่ต่อท้าย D/O (ATTACHED RIDER / ใบเปิดตู้ / คำร้อง) ติดไปกับ D/O ใบนั้นด้วย</li>
+      </ul></details>
+      <details><summary>2. ชุด PARTS และเลข n/N</summary><ul>
+        <li>D/O ที่ใช้ตู้เดียวกันคือ<b>ชุดเดียวกัน</b> (เช่น B/L <code>…5764</code> กับ <code>…5764A</code>)</li>
+        <li>เลข PART = ลำดับใน PDF ภายในชุด → <code>1/2</code>, <code>2/2</code> … ตรงกับตราบน D/O</li>
+      </ul></details>
+      <details><summary>3. ไฟล์ที่ได้</summary><ul>
+        <li><b>DO-PARTS.pdf</b> — เฉพาะ D/O ที่แยกออกมา เรียงตามลำดับเดิม</li>
+        <li><b>TOTAL DO PARTS.xlsx</b> — <code>NO.</code> · <code>B/L NO.</code> · <code>CNTR NO.</code> · <code>CONSIGNEE</code> (B/L หลายตู้ = ตู้ละแถว) + สรุป <code>TOTAL B/L</code> · <code>TOTAL CNTR</code> (ตู้ไม่ซ้ำ)</li>
+      </ul></details>
+      <details><summary>4. ตรวจความครบ</summary><ul>
+        <li>ตู้ CY ที่ใช้ร่วมหลาย D/O แต่<b>ไม่มีตรา PARTS</b> → ขึ้นเตือนสีแดง (อาจตกหล่น)</li>
+        <li>D/O มีตรา PARTS แต่ไม่ใช่ CY → แจ้งว่าข้าม</li>
+      </ul></details>
+      <p class="hint">ไฟล์ถูกประมวลผลในเบราว์เซอร์ของคุณเท่านั้น ไม่มีการอัปโหลดไปที่ใด</p>
+    </details>
+    <div class="msg" id="msg"></div>
+  </section>
+
+  <section class="card hidden" id="result">
+    <div class="info" id="info"></div>
+    <div class="tbl"><table>
+      <thead><tr><th>NO.</th><th>SET</th><th>PART</th><th>B/L NO.</th><th>CNTR NO.</th><th>CONSIGNEE</th><th>PAGE</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+    <div class="checks" id="checks"></div>
+    <div class="toolbar">
+      <button id="dlPdf">ดาวน์โหลด DO-PARTS.pdf</button>
+      <button id="dlXls" class="ghost">ดาวน์โหลด TOTAL DO PARTS.xlsx</button>
+    </div>
+  </section>
+</main>
+<footer><a href="https://github.com/Rattanao/E-DO">github.com/Rattanao/E-DO</a> · เวอร์ชัน 2026-12-03</footer>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+// same rules as scripts/do_parts.py
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const RE_CNTR = /\b[A-Z]{4}\d{7}\b/g;
+let files = [], res = null;
+
+// ---------- file input ----------
+const drop = $("drop"), inp = $("file");
+drop.onclick = () => inp.click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); };
+inp.onchange = () => { add(inp.files); inp.value = ""; };
+function add(list) {
+  for (const f of list) if (/\.pdf$/i.test(f.name) && !files.some(x => x.name === f.name)) files.push(f);
+  $("dropText").innerHTML = files.length ? files.map(f => `<b>${esc(f.name)}</b>`).join(" · ") : 'ลากไฟล์มาวาง หรือ <b>คลิกเพื่อเลือกไฟล์</b>';
+  $("run").disabled = $("clear").disabled = !files.length;
+  $("state").textContent = files.length ? "กด Process" : "ใส่ไฟล์ แล้วกด Process";
+}
+$("clear").onclick = () => { files = []; res = null; add([]); $("result").classList.add("hidden"); $("msg").textContent = ""; };
+
+// ---------- read one page ----------
+const mul = (m, n) => [m[0]*n[0] + m[2]*n[1], m[1]*n[0] + m[3]*n[1], m[0]*n[2] + m[2]*n[3], m[1]*n[2] + m[3]*n[3],
+                       m[0]*n[4] + m[2]*n[5] + m[4], m[1]*n[4] + m[3]*n[5] + m[5]];
+async function imageBoxes(page, H) {
+  const ops = await page.getOperatorList(), O = pdfjsLib.OPS, out = [];
+  let ctm = [1, 0, 0, 1, 0, 0]; const st = [];
+  const IMG = new Set([O.paintImageXObject, O.paintInlineImageXObject, O.paintImageMaskXObject, O.paintJpegXObject].filter(x => x !== undefined));
+  ops.fnArray.forEach((fn, i) => {
+    const a = ops.argsArray[i];
+    if (fn === O.save) st.push(ctm);
+    else if (fn === O.restore) ctm = st.pop() || [1, 0, 0, 1, 0, 0];
+    else if (fn === O.transform) ctm = mul(ctm, a);
+    else if (fn === O.paintFormXObjectBegin) { st.push(ctm); if (a && a[0]) ctm = mul(ctm, a[0]); }
+    else if (fn === O.paintFormXObjectEnd) ctm = st.pop() || [1, 0, 0, 1, 0, 0];
+    else if (IMG.has(fn)) {
+      const xs = [ctm[4], ctm[4] + ctm[0], ctm[4] + ctm[2], ctm[4] + ctm[0] + ctm[2]];
+      const ys = [ctm[5], ctm[5] + ctm[1], ctm[5] + ctm[3], ctm[5] + ctm[1] + ctm[3]];
+      out.push({ x0: Math.min(...xs), top: H - Math.max(...ys) });   // top measured from the top of the page
+    }
+  });
+  return out;
+}
+async function readPage(pdf, n) {
+  const page = await pdf.getPage(n), H = page.view[3] - page.view[1];
+  const tc = await page.getTextContent();
+  const items = tc.items.filter(t => t.str.trim()).map(t => ({ s: t.str, x: t.transform[4], top: H - t.transform[5] }));
+  const text = items.map(t => t.s).join("\n");
+  if (!text.includes("CARGO DELIVERY ORDER")) return { isDo: false };
+  const blItem = items.find(t => t.x > 430 && t.top > 35 && t.top < 72 && /^HAS(?!S)[A-Z0-9]+$/.test(t.s.trim()));
+  const bl = blItem ? blItem.s.trim() : ((text.match(/\b(HAS(?!S)[A-Z0-9]{8,})\b/) || [])[1] || "?");
+  const cntr = [...new Set(text.match(RE_CNTR) || [])].filter(c => !c.startsWith("HASS"));
+  const cnee = items.filter(t => t.x >= 50 && t.x < 380 && t.top > 133 && t.top < 186)
+    .sort((a, b) => a.top - b.top || a.x - b.x).map(t => t.s.trim()).join(" ").replace(/\s+/g, " ").replace(/^Consignee\s*/, "");
+  const status = text.includes("CY/CY") ? "CY" : text.includes("CFS/CFS") ? "CFS" : "OTHER";
+  const stamp = (await imageBoxes(page, H)).some(b => b.x0 > 400 && b.top > 450 && b.top < 650);
+  return { isDo: true, bl, cntr, cnee, status, stamp };
+}
+
+// ---------- process ----------
+$("run").onclick = async () => {
+  $("msg").textContent = ""; $("run").disabled = true; $("result").classList.add("hidden");
+  try {
+    const rows = [], other = {}, skipped = [], src = [];
+    for (const f of files) {
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      src.push(bytes);
+      const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+      const pages = [];
+      for (let n = 1; n <= pdf.numPages; n++) {
+        $("state").textContent = `อ่าน ${f.name} หน้า ${n}/${pdf.numPages}`;
+        pages.push(await readPage(pdf, n));
+      }
+      const starts = pages.map((p, i) => p.isDo ? i : -1).filter(i => i >= 0);
+      starts.forEach((i, k) => {
+        const last = (k + 1 < starts.length ? starts[k + 1] : pages.length) - 1;   // D/O + its ATTACHED / ใบเปิด pages
+        const r = { ...pages[i], file: f.name, fi: src.length - 1, page: i + 1, last: last + 1 };
+        if (r.stamp && r.status === "CY") rows.push(r);
+        else if (r.status === "CY") r.cntr.forEach(c => (other[c] = other[c] || []).push(r.bl));
+        if (r.stamp && r.status !== "CY") skipped.push(r);
+      });
+    }
+    if (!rows.length) throw new Error("ไม่พบ D/O CY ที่มีตรา PARTS");
+    // group = D/Os sharing a container; part = order inside the group
+    const groups = [];
+    for (const r of rows) {
+      const g = groups.find(g => r.cntr.some(c => g.cntr.has(c)));
+      if (g) { g.rows.push(r); r.cntr.forEach(c => g.cntr.add(c)); } else groups.push({ rows: [r], cntr: new Set(r.cntr) });
+    }
+    groups.forEach((g, gi) => g.rows.forEach((r, k) => { r.part = `${k + 1}/${g.rows.length}`; r.set = gi + 1; }));
+    const allC = new Set(rows.flatMap(r => r.cntr));
+    const warn = [];
+    for (const [c, v] of Object.entries(other)) {
+      if (allC.has(c)) warn.push(`${c} อยู่ใน D/O CY ที่ไม่มีตรา PARTS ด้วย: ${v.join(", ")}`);
+      else if (v.length > 1) warn.push(`${c} ใช้ร่วมหลาย D/O CY แต่ไม่มีตรา PARTS: ${v.join(", ")}`);
+    }
+    skipped.forEach(r => warn.push(`ข้าม ${r.bl} (หน้า ${r.page}) — มีตรา PARTS แต่ STATUS ${r.status}`));
+    // outputs
+    const out = await PDFLib.PDFDocument.create();
+    const docs = await Promise.all(src.map(b => PDFLib.PDFDocument.load(b)));
+    for (const r of rows) {
+      const idx = []; for (let p = r.page; p <= r.last; p++) idx.push(p - 1);
+      (await out.copyPages(docs[r.fi], idx)).forEach(p => out.addPage(p));
+    }
+    const pdfBytes = await out.save();
+    res = { rows, groups, allC, warn, pdfBytes, pages: out.getPageCount() };
+    show();
+    $("state").textContent = "เสร็จแล้ว";
+  } catch (e) { $("msg").textContent = e.message || String(e); $("state").textContent = ""; }
+  $("run").disabled = false;
+};
+
+function show() {
+  const { rows, groups, allC, warn, pages } = res;
+  $("info").innerHTML = [["ชุด PARTS", groups.length], ["B/L", rows.length], ["CNTR", allC.size], ["หน้า PDF", pages]]
+    .map(([k, v]) => `<div class="k">${k}</div><div>${v}</div>`).join("");
+  let h = "";
+  rows.forEach((r, i) => {
+    const cls = r.set % 2 ? "g1" : "";
+    (r.cntr.length ? r.cntr : [""]).forEach((c, k) => {
+      h += k === 0
+        ? `<tr class="${cls}"><td>${i + 1}</td><td>${r.set}</td><td>${r.part} PARTS</td><td>${esc(r.bl)}</td><td>${c}</td><td class="l">${esc(r.cnee)}</td><td>${r.page}${r.last > r.page ? "-" + r.last : ""}</td></tr>`
+        : `<tr class="${cls} sub"><td></td><td></td><td></td><td></td><td>${c}</td><td></td><td></td></tr>`;
+    });
+  });
+  h += `<tr class="tot"><td colspan="3">TOTAL</td><td>${rows.length} B/L</td><td>${allC.size} CNTR</td><td colspan="2"></td></tr>`;
+  $("tbody").innerHTML = h;
+  const ck = $("checks");
+  if (warn.length) { ck.className = "checks"; ck.innerHTML = `<h3>ตรวจสอบ</h3><ul>${warn.map(w => `<li>${esc(w)}</li>`).join("")}</ul>`; }
+  else { ck.className = "checks pass"; ck.textContent = "✓ ตู้ CY ที่ใช้ร่วมหลาย D/O มีตรา PARTS ครบทุกใบ"; }
+  $("result").classList.remove("hidden");
+}
+
+function save(name, data, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click();
+}
+$("dlPdf").onclick = () => save("DO-PARTS.pdf", res.pdfBytes, "application/pdf");
+$("dlXls").onclick = () => {
+  const aoa = [["DO PARTS (CY/CY)"], [], ["NO.", "B/L NO.", "CNTR NO.", "CONSIGNEE"]];
+  res.rows.forEach((r, i) => (r.cntr.length ? r.cntr : [""]).forEach((c, k) =>
+    aoa.push(k === 0 ? [i + 1, r.bl, c, r.cnee] : ["", "", c, ""])));
+  aoa.push([], ["", "TOTAL B/L", res.rows.length], ["", "TOTAL CNTR", res.allC.size]);
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws["!cols"] = [{ wch: 6 }, { wch: 22 }, { wch: 16 }, { wch: 40 }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "DO PARTS");
+  XLSX.writeFile(wb, "TOTAL DO PARTS.xlsx");
+};
+</script>
+</body>
+</html>
