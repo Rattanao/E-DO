@@ -114,15 +114,15 @@
 
   <section class="card hidden" id="result">
     <div class="info" id="info"></div>
+    <div class="checks" id="checks"></div>
+    <div class="toolbar">
+      <button id="dlAll">ดาวน์โหลดทั้งหมด (2 ไฟล์)</button>
+      <span class="hint" style="margin:0">DO-PARTS.pdf · TOTAL DO PARTS.xlsx</span>
+    </div>
     <div class="tbl"><table>
       <thead><tr><th>NO.</th><th>SET</th><th>PART</th><th>B/L NO.</th><th>CNTR NO.</th><th>CONSIGNEE</th><th>PAGE</th></tr></thead>
       <tbody id="tbody"></tbody>
     </table></div>
-    <div class="checks" id="checks"></div>
-    <div class="toolbar">
-      <button id="dlPdf">ดาวน์โหลด DO-PARTS.pdf</button>
-      <button id="dlXls" class="ghost">ดาวน์โหลด TOTAL DO PARTS.xlsx</button>
-    </div>
   </section>
 </main>
 <footer><a href="https://github.com/Rattanao/E-DO">github.com/Rattanao/E-DO</a> · เวอร์ชัน 2026-12-03</footer>
@@ -276,8 +276,12 @@ function save(name, data, type) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click();
 }
-$("dlPdf").onclick = () => save("DO-PARTS.pdf", res.pdfBytes, "application/pdf");
-$("dlXls").onclick = () => {
+// one button -> both files (the second a moment later so the browser keeps both)
+$("dlAll").onclick = () => {
+  save("DO-PARTS.pdf", res.pdfBytes, "application/pdf");
+  setTimeout(saveXlsx, 400);
+};
+function saveXlsx() {
   const aoa = [["DO PARTS (CY/CY)"], [], ["NO.", "B/L NO.", "CNTR NO.", "CONSIGNEE"]];
   res.rows.forEach((r, i) => (r.cntr.length ? r.cntr : [""]).forEach((c, k) =>
     aoa.push(k === 0 ? [i + 1, r.bl, c, r.cnee] : ["", "", c, ""])));
@@ -286,7 +290,7 @@ $("dlXls").onclick = () => {
   ws["!cols"] = [{ wch: 6 }, { wch: 22 }, { wch: 16 }, { wch: 40 }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "DO PARTS");
   XLSX.writeFile(wb, "TOTAL DO PARTS.xlsx");
-};
+}
 </script>
 </body>
 </html>
